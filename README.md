@@ -2,7 +2,7 @@
 
 A minimalist color-matching puzzle game built with HTML, CSS, and JavaScript. 
 
-[Play it live here!](https://yourusername.github.io/match-the-tiles/)
+[Play it live here!](https://edina96.github.io/match-the-tiles/)
 
 ## How to Play
 * Tap tiles to cycle through colors.
