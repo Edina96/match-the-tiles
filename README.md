@@ -1,3 +1,5 @@
+<img width="1600" height="1000" alt="image" src="https://github.com/user-attachments/assets/84705124-6bd9-4469-a386-510a35ff907a" />
+
 # Match the Tiles 🧩
 
 A minimalist color-matching puzzle game built with HTML, CSS, and JavaScript. 
