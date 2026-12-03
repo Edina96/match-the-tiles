@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Match the Tiles</title>
+<style>
+:root {
+  --bg: #f7f6f2;
+  --board-bg: #eceae3;
+  --fg: #1c1c24;
+  --muted: #646473;
+  --seg: #e5e3db;
+  --segon: #ffffff;
+  --accent: #007aff;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+:root[data-theme="dark"] {
+  --bg: #111116;
+  --board-bg: #1c1c24;
+  --fg: #f2f2f7;
+  --muted: #9898a8;
+  --seg: #22222c;
+  --segon: #363644;
+  --accent: #0a84ff;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+main {
+  width: 100%;
+  max-width: 460px;
+  padding: 20px 20px 36px;
+  text-align: center;
+}
+
+/* Top Bar (Theme Toggle & Mode Selector) */
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.seg {
+  display: flex;
+  flex: 1;
+  background: var(--seg);
+  border-radius: 13px;
+  padding: 4px;
+  gap: 4px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+  overflow-x: auto;
+}
+
+.seg button {
+  flex: 1;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 8px 4px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.seg button:hover:not([aria-pressed="true"]) {
+  color: var(--fg);
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--segon);
+  color: var(--fg);
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+/* Theme Toggle Button */
+#theme-toggle {
+  background: var(--seg);
+  border: 0;
+  border-radius: 13px;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--fg);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: background-color 0.2s ease, transform 0.1s ease;
+  touch-action: manipulation;
+  flex-shrink: 0;
+}
+
+#theme-toggle:hover {
+  filter: brightness(1.05);
+}
+
+#theme-toggle:active {
+  transform: scale(0.92);
+}
+
+#theme-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.4, 1);
+}
+
+[data-theme="dark"] #theme-toggle svg {
+  transform: rotate(-360deg);
+}
+
+/* Header Hierarchy */
+header {
+  margin: 18px 0 16px;
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: 1.9rem;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
+.hud {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.moves-pill {
+  background: var(--segon);
+  color: var(--fg);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 999px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hint Box */
+.hint-box {
+  font-size: 0.84rem;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--seg);
+  transition: background-color 0.2s ease, filter 0.15s ease;
+  user-select: none;
+}
+
+.hint-box:hover {
+  filter: brightness(1.08);
+}
+
+/* Recessed Board Tray */
+.board-frame {
+  background: var(--board-bg);
+  padding: 16px;
+  border-radius: 28px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08),
+              0 1px 0 rgba(255, 255, 255, 0.6);
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+#grid {
+  display: grid;
+  gap: 14px;
+  transition: filter 0.35s ease, transform 0.35s ease;
+}
+
+/* Tactile 3D Keycap Tiles */
+.tile {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 12px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(0, 0, 0, 0.06) 100%);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.55),
+    0 5px 0 rgba(0, 0, 0, 0.18),
+    0 9px 16px rgba(0, 0, 0, 0.12);
+  transition:
+    background-color 0.16s ease,
+    transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.1s ease;
+}
+
+.tile:active {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.3),
+    0 1px 0 rgba(0, 0, 0, 0.2),
+    0 3px 6px rgba(0, 0, 0, 0.12);
+}
+
+.tile.tap-pop {
+  animation: tilePop 0.2s ease-out;
+}
+
+.tile-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.95);
+  background: rgba(0, 0, 0, 0.26);
+  padding: 2px 9px;
+  border-radius: 999px;
+  pointer-events: none;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+}
+
+/* Staged Win Animation */
+.tile.matched-glow {
+  animation: winPulse 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+
+.tile:focus-visible,
+.seg button:focus-visible,
+#theme-toggle:focus-visible,
+#again:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+#grid.locked {
+  pointer-events: none;
+  filter: blur(4px) brightness(0.92);
+}
+
+/* Footer Hint */
+footer {
+  margin-top: 20px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+footer kbd {
+  background: var(--seg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+/* Win Dialog & Confetti */
+#win {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 12, 18, 0.48);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 10;
+  overflow: hidden;
+}
+
+#win.show {
+  display: flex;
+  animation: fadeIn 0.25s ease-out;
+}
+
+.win-card {
+  position: relative;
+  z-index: 2;
+  background: var(--segon);
+  color: var(--fg);
+  padding: 30px 26px;
+  border-radius: 28px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 310px;
+  width: 100%;
+  animation: modalPop 0.4s cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+.win-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  margin-bottom: 4px;
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35),
+              0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+#win h2 {
+  margin: 0;
+  font-size: 1.95rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+#win-stats {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
+#again {
+  background: var(--accent);
+  color: #ffffff;
+  border: 0;
+  border-radius: 14px;
+  padding: 14px 0;
+  width: 100%;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2), 0 8px 18px rgba(0, 122, 255, 0.35);
+  transition: transform 0.1s ease, filter 0.15s ease;
+  touch-action: manipulation;
+}
+
+#again:hover {
+  filter: brightness(1.07);
+}
+
+#again:active {
+  transform: translateY(2px);
+}
+
+.confetti-piece {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  top: 45%;
+  left: 50%;
+  pointer-events: none;
+  animation: confettiBurst 0.95s cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
+}
+
+@keyframes tilePop {
+  0% { transform: scale(0.94); }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+@keyframes winPulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.06); box-shadow: inset 0 2px 2px rgba(255,255,255,0.65), 0 0 24px rgba(255,255,255,0.65); }
+  100% { transform: scale(1); }
+}
+
+@keyframes modalPop {
+  from { transform: scale(0.84) translateY(12px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes confettiBurst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #win.show, .win-card, .tile.tap-pop, .tile.matched-glow { animation: none; }
+  .confetti-piece { display: none; }
+  .tile, .seg button, #theme-toggle, #again { transition: none; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="top-bar">
+    <div class="seg" id="seg" role="group" aria-label="Select game difficulty"></div>
+    <button id="theme-toggle" aria-label="Toggle dark/light mode">
+      <svg class="sun-icon" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06c-.39-.39-.39-1.03 0-1.41s-1.03-.39-1.41 0z"/></svg>
+    </button>
+  </div>
+  <header>
+    <h1>Match the Tiles</h1>
+    <div class="hud">
+      <div class="hud-row">
+        <span>Tap tiles until all match</span>
+        <span class="moves-pill" id="moves">Moves: 0</span>
+      </div>
+      <div class="hint-box" id="hint-box" role="button" tabindex="0">Hint?</div>
+    </div>
+  </header>
+  <div class="board-frame">
+    <div id="grid"></div>
+  </div>
+  <footer>
+    Press <kbd>R</kbd> to restart
+  </footer>
+</main>
+
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="win-title">
+  <div class="win-card">
+    <div class="win-badge" id="win-badge" aria-hidden="true"></div>
+    <h2 id="win-title">Matched!</h2>
+    <p id="win-stats">Solved in 0 moves</p>
+    <button id="again">Play Again</button>
+  </div>
+</div>
+
+<script>
+const TILE_COLORS=["#007AFF","#FF3B30","#34C759","#AF52DE","#FF9500","#FF2D55","#FFCC00","#00C7BE","#30B0C7","#5856D6","#A2845E","#8E8E93"];
+
+const COLOR_NAMES={
+  "#007AFF":"Blue","#FF3B30":"Red","#34C759":"Green","#AF52DE":"Purple",
+  "#FF9500":"Orange","#FF2D55":"Pink","#FFCC00":"Yellow","#00C7BE":"Teal",
+  "#30B0C7":"Cyan","#5856D6":"Indigo","#A2845E":"Bronze","#8E8E93":"Gray"
+};
+
+const RULES=[
+  {label:"Easy",tileCount:2,colorsPerTile:3,columns:2},
+  {label:"Medium",tileCount:4,colorsPerTile:3,columns:2},
+  {label:"Hard",tileCount:6,colorsPerTile:4,columns:2},
+  {label:"Expert",tileCount:9,colorsPerTile:4,columns:3}
+];
+
+const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function isDominated(tiles,tileCount){
+  const counts={};
+  tiles.forEach(t=>counts[t[0]]=(counts[t[0]]||0)+1);
+  const limit=tileCount*2/3;
+  return Object.values(counts).some(n=>tileCount===2?n>=2:n>=limit);
+}
+
+function generateLayout(rule){
+  const maxAttempts=100;
+  let lastTiles=null;
+
+  for(let attempt=0;attempt<maxAttempts;attempt++){
+    const pool=shuffled(TILE_COLORS);
+    const shared=pool[0], uniques=pool.slice(1);
+    const tiles=[];
+    for(let i=0;i<rule.tileCount;i++){
+      const picks=shuffled(uniques).slice(0,rule.colorsPerTile-1);
+      tiles.push(shuffled([shared,...picks]));
+    }
+    lastTiles=tiles;
+
+    const hasDuplicateSolution=uniques.some(c=>tiles.every(t=>t.includes(c)));
+    if(hasDuplicateSolution)continue;
+
+    if(!isDominated(tiles,rule.tileCount)){
+      return tiles;
+    }
+  }
+
+  while(isDominated(lastTiles,rule.tileCount)){
+    const target=lastTiles[0];
+    target.push(target.shift());
+  }
+  return lastTiles;
+}
+
+let ruleIndex=0, tiles=[], indexes=[], moves=0, winTimer=null;
+let sharedColor = null;
+let hintShown = false;
+
+const seg=document.getElementById("seg"),
+      grid=document.getElementById("grid"),
+      win=document.getElementById("win"),
+      movesEl=document.getElementById("moves"),
+      hintBox=document.getElementById("hint-box"),
+      winStatsEl=document.getElementById("win-stats"),
+      winBadgeEl=document.getElementById("win-badge"),
+      themeToggle=document.getElementById("theme-toggle");
+
+// Theme Toggle Logic
+const prefersDark=window.matchMedia("(prefers-color-scheme: dark)");
+const currentTheme=localStorage.getItem("theme")||(prefersDark.matches?"dark":"light");
+document.documentElement.setAttribute("data-theme", currentTheme);
+
+themeToggle.onclick=()=>{
+  const current=document.documentElement.getAttribute("data-theme");
+  const next=current==="dark"?"light":"dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("theme", next);
+};
+
+RULES.forEach((r,i)=>{
+  const b=document.createElement("button");
+  b.textContent=r.label;
+  b.onclick=()=>{ruleIndex=i;setup()};
+  seg.appendChild(b);
+});
+
+function paint(el,color){
+  const name=COLOR_NAMES[color]||color;
+  el.style.backgroundColor=color;
+  el.setAttribute("aria-label",`Tile color ${name}`);
+  el.querySelector(".tile-label").textContent=name;
+}
+
+// Hint toggle interaction
+hintBox.onclick=()=>{
+  if(!sharedColor) return;
+  hintShown = !hintShown;
+  if(hintShown){
+    const name = COLOR_NAMES[sharedColor] || sharedColor;
+    hintBox.textContent = `Try ${name}`;
+  } else {
+    hintBox.textContent = "Hint?";
+  }
+};
+
+function spawnConfetti(){
+  win.querySelectorAll(".confetti-piece").forEach(n=>n.remove());
+  for(let i=0;i<26;i++){
+    const p=document.createElement("span");
+    p.className="confetti-piece";
+    const angle=(Math.PI*2*i)/26+(Math.random()*0.25);
+    const dist=95+Math.random()*130;
+    p.style.setProperty("--tx",`${Math.cos(angle)*dist}px`);
+    p.style.setProperty("--ty",`${Math.sin(angle)*dist-30}px`);
+    p.style.setProperty("--rot",`${(Math.random()*540-270).toFixed(0)}deg`);
+    p.style.backgroundColor=TILE_COLORS[i%TILE_COLORS.length];
+    p.style.animationDelay=`${(Math.random()*0.08).toFixed(2)}s`;
+    win.appendChild(p);
+  }
+}
+
+function setup(){
+  clearTimeout(winTimer);
+  const rule=RULES[ruleIndex];
+  tiles=generateLayout(rule);
+  
+  // Determine the shared target color for this layout
+  sharedColor = tiles[0].find(c => tiles.every(t => t.includes(c))) || tiles[0][0];
+
+  indexes=tiles.map(()=>0);
+  moves=0;
+  hintShown = false;
+  movesEl.textContent=`Moves: ${moves}`;
+  hintBox.textContent="Hint?";
+  
+  [...seg.children].forEach((b,i)=>b.setAttribute("aria-pressed",i===ruleIndex));
+  grid.style.gridTemplateColumns=`repeat(${rule.columns},1fr)`;
+  grid.classList.remove("locked");
+  win.classList.remove("show");
+  grid.innerHTML="";
+  tiles.forEach((colors,i)=>{
+    const t=document.createElement("button");
+    t.className="tile";
+    t.innerHTML='<span class="tile-label"></span>';
+    paint(t,colors[0]);
+    t.onclick=()=>{
+      indexes[i]=(indexes[i]+1)%colors.length;
+      moves++;
+      movesEl.textContent=`Moves: ${moves}`;
+      paint(t,colors[indexes[i]]);
+      t.classList.remove("tap-pop");
+      void t.offsetWidth;
+      t.classList.add("tap-pop");
+      checkWin();
+    };
+    grid.appendChild(t);
+  });
+}
+
+function checkWin(){
+  const faces=tiles.map((c,i)=>c[indexes[i]]);
+  if(faces.every(c=>c===faces[0])){
+    const matchedColor=faces[0];
+    const name=COLOR_NAMES[matchedColor]||matchedColor;
+    const tileEls=[...grid.children];
+    tileEls.forEach((el,idx)=>{
+      el.style.pointerEvents="none";
+      el.style.animationDelay=`${idx*35}ms`;
+      el.classList.add("matched-glow");
+    });
+
+    winTimer=setTimeout(()=>{
+      grid.classList.add("locked");
+      winBadgeEl.style.backgroundColor=matchedColor;
+      winStatsEl.textContent=`Matched ${name} in ${moves} ${moves===1?"move":"moves"}`;
+      spawnConfetti();
+      win.classList.add("show");
+      document.getElementById("again").focus();
+    },420);
+  }
+}
+
+// Keyboard shortcut support for restart
+document.addEventListener("keydown",(e)=>{
+  if(e.key.toLowerCase()==="r" && document.activeElement.tagName!=="BUTTON"){
+    setup();
+  }
+});
+
+document.getElementById("again").onclick=setup;
+setup();
+</script>
+</body>
+</html>
